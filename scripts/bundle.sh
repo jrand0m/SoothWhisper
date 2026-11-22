@@ -7,6 +7,7 @@ APP=build/SoothWhisper.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/SoothWhisper" "$APP/Contents/MacOS/SoothWhisper"
+cp Support/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp Support/Info.plist "$APP/Contents/Info.plist"
 # SwiftPM resource bundles from dependencies (if any)
 for b in "$BIN"/*.bundle; do [ -e "$b" ] && cp -R "$b" "$APP/Contents/Resources/"; done
