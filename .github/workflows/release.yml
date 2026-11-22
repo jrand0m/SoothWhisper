@@ -1,0 +1,33 @@
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15          # Apple Silicon
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: swift test
+      - name: Build app
+        run: |
+          swift build -c release --product SoothWhisper
+          scripts/bundle.sh
+      - name: Package
+        run: ditto -c -k --keepParent build/SoothWhisper.app SoothWhisper.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SoothWhisper
+          path: SoothWhisper.zip
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: SoothWhisper.zip
+          generate_release_notes: true
