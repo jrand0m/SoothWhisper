@@ -3,7 +3,7 @@ import Foundation
 public struct IncompleteDownloadError: LocalizedError {
     public let missing: [String]
     public var errorDescription: String? {
-        "Download incomplete: \(missing.count) file(s) missing or truncated (e.g. \(missing.first ?? "?"))."
+        "\(missing.count) model file(s) didn't finish downloading (the connection probably dropped)."
     }
 }
 

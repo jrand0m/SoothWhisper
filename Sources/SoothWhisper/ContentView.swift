@@ -217,7 +217,12 @@ struct ModelBanner: View {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
                 Text(message).lineLimit(3)
                 Button("Retry") { models.retry() }.keyboardShortcut(.defaultAction)
-                Button("Re-download") { models.redownload() }
+                    .help("Continue where it stopped; files already downloaded are kept")
+                if let smaller = WhisperModelOption.smaller(than: variant) {
+                    Button("Try smaller model") { variant = smaller.id }
+                        .help("Switch to \(smaller.title) (\(smaller.detail))")
+                }
+                Button("Cancel") { models.dismissError() }
             }
         }
     }

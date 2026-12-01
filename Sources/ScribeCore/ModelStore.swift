@@ -72,6 +72,11 @@ public final class ModelStore: ObservableObject {
 
     public func cancel() { task?.cancel() }
 
+    /// Dismiss a failure without retrying; models stay missing until the user presses Download/Retry.
+    public func dismissError() {
+        if case .failed = phase { phase = .needsDownload }
+    }
+
     public func switchVariant(_ variant: String) {
         start { store in store.provisioner.setWhisperVariant(variant) }
     }

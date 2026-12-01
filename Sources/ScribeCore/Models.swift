@@ -4,12 +4,18 @@ public struct WhisperModelOption: Identifiable, Hashable, Sendable {
     public let id: String          // folder name in argmaxinc/whisperkit-coreml
     public let title: String
     public let detail: String
+    public var sizeMB: Int { Int(id.split(separator: "_").last?.replacingOccurrences(of: "MB", with: "") ?? "") ?? 3000 }
     public static let all: [WhisperModelOption] = [
         .init(id: "openai_whisper-large-v3-v20240930_626MB", title: "Large-v3 Turbo (recommended)", detail: "~0.6 GB, best accuracy/speed in testing"),
         .init(id: "openai_whisper-large-v3-v20240930_turbo_632MB", title: "Large-v3 Turbo (ANE-optimised)", detail: "~0.6 GB"),
         .init(id: "openai_whisper-large-v3", title: "Large-v3 (full precision)", detail: "~3 GB, slowest"),
         .init(id: "openai_whisper-large-v3_947MB", title: "Large-v3 (compressed)", detail: "~0.9 GB, skipped speech on noisy audio in testing"),
     ]
+    /// The next smaller download than `id`, if any.
+    public static func smaller(than id: String) -> WhisperModelOption? {
+        let current = all.first { $0.id == id }?.sizeMB ?? Int.max
+        return all.filter { $0.sizeMB < current }.max { $0.sizeMB < $1.sizeMB }
+    }
     public static let defaultID = "openai_whisper-large-v3-v20240930_626MB"
 }
 

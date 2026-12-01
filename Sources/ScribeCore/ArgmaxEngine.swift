@@ -102,7 +102,15 @@ public final class ArgmaxEngine: ModelProvisioner, @unchecked Sendable {
         do {
             try await HFManifest.verify(repo: repo, folders: folders, localRoot: repoDir(repo))
         } catch let e as IncompleteDownloadError {
-            try? delete(component)
+            // Remove only the bad files (and their hub metadata); everything already fetched is kept,
+            // so the next attempt downloads just what is missing.
+            let root = repoDir(repo)
+            for path in e.missing {
+                try? FileManager.default.removeItem(at: root.appendingPathComponent(path))
+                let meta = root.appendingPathComponent(".cache/huggingface/download/\(path)")
+                try? FileManager.default.removeItem(at: meta.appendingPathExtension("metadata"))
+                try? FileManager.default.removeItem(at: meta.appendingPathExtension("incomplete"))
+            }
             throw e
         }
     }
