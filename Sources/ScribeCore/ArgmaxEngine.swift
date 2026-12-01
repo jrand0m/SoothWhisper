@@ -80,12 +80,12 @@ public final class ArgmaxEngine: ModelProvisioner, @unchecked Sendable {
         switch c {
         case .whisper:
             let folder = try await WhisperKit.download(
-                variant: whisperVariant, downloadBase: downloadBase, from: Self.whisperRepo
+                variant: whisperVariant, downloadBase: downloadBase, from: Self.whisperRepo, token: TokenStore.read()
             ) { p in progress(p.fractionCompleted) }
             try await verifyOrPurge(repo: Self.whisperRepo, folders: [whisperVariant], component: .whisper)
             try writeMarker(.whisper, folder: folder)
         case .diarizer:
-            let cfg = PyannoteConfig(downloadBase: downloadBase.path, modelRepo: Self.speakerRepo,
+            let cfg = PyannoteConfig(downloadBase: downloadBase.path, modelRepo: Self.speakerRepo, modelToken: TokenStore.read(),
                                      download: true, load: false, verbose: false)
             let d = try Self.makeDiarizer(cfg)
             try await (d as ModelManager).downloadModels(progressCallback: { p in progress(p.fractionCompleted) })

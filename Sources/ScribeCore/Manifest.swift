@@ -16,6 +16,7 @@ public enum HFManifest {
         let encoded = folder.split(separator: "/").map { $0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? String($0) }.joined(separator: "/")
         guard let url = URL(string: "https://huggingface.co/api/models/\(repo)/tree/main/\(encoded)?recursive=1") else { return [] }
         var req = URLRequest(url: url); req.timeoutInterval = 30
+        if let t = TokenStore.read() { req.setValue("Bearer \(t)", forHTTPHeaderField: "Authorization") }
         let (data, resp) = try await session.data(for: req)
         if let http = resp as? HTTPURLResponse, http.statusCode != 200 {
             throw URLError(.badServerResponse, userInfo: [NSLocalizedDescriptionKey: "Hugging Face listing returned HTTP \(http.statusCode)"])

@@ -25,6 +25,10 @@ USE
 
        **[00:12:05] Speaker 2:** text of what they said
 
+SETTINGS
+  SoothWhisper > Settings (Cmd+,) has no everyday settings. Under "Advanced" you can enter an
+  optional Hugging Face token (stored in your Keychain) if model downloads are rate-limited.
+
 BUILD FROM SOURCE
   Needs Xcode. Then:  just app build   (or: swift build -c release && scripts/bundle.sh)
   Tests:              just app test

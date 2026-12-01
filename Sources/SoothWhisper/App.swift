@@ -23,6 +23,8 @@ struct SoothWhisperApp: App {
                 .onOpenURL { queue.add([$0]) }
         }
         .windowResizability(.contentMinSize)
+
+        Settings { SettingsView() }
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("About SoothWhisper") { AboutPanel.show() }
