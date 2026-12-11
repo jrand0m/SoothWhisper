@@ -206,3 +206,24 @@ final class TranscriptTests: XCTestCase {
         XCTAssertEqual(second.lastPathComponent, "a (2).md")
     }
 }
+
+final class CleanupTests: XCTestCase {
+    func w(_ t: String, _ i: Int) -> TranscriptWord { TranscriptWord(start: Double(i), end: Double(i) + 0.5, text: " " + t) }
+
+    func testLoopOfSingleWordIsCollapsed() {
+        let words = ["Привет"] + Array(repeating: "Вот.", count: 8) + ["конец"]
+        let out = TextCleanup.collapseRepeats(words.enumerated().map { w($1, $0) })
+        XCTAssertEqual(out.map { $0.text.trimmingCharacters(in: .whitespaces) }, ["Привет", "Вот.", "Вот.", "конец"])
+    }
+
+    func testRepeatedPhraseIsCollapsed() {
+        var t = ["a"]; for _ in 0..<5 { t += ["слышишь", "как"] }; t += ["b"]
+        let out = TextCleanup.collapseRepeats(t.enumerated().map { w($1, $0) })
+        XCTAssertEqual(out.count, 6)   // a + 2x(слышишь как) + b
+    }
+
+    func testNormalSpeechUntouched() {
+        let t = ["да", "да", "да", "ну", "хорошо", "хорошо"]
+        XCTAssertEqual(TextCleanup.collapseRepeats(t.enumerated().map { w($1, $0) }).count, 6)
+    }
+}

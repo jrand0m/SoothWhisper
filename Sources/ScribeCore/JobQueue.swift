@@ -30,6 +30,7 @@ public final class Job: ObservableObject, Identifiable {
     public let language: LanguageOption
     @Published public var status: JobStatus = .queued
     @Published public var detail: String = ""
+    @Published public var startedAt: Date?
     var task: Task<Void, Never>?
 
     init(url: URL, speakers: SpeakerSetting, language: LanguageOption) {
@@ -52,6 +53,8 @@ public final class JobQueue: ObservableObject {
     public let models: ModelStore
     let engine: ArgmaxEngine
     private var runner: Task<Void, Never>?
+    /// Called on the main actor when the queue drains (the app uses it to get the user's attention).
+    public var onQueueIdle: (() -> Void)?
 
     public init(engine: ArgmaxEngine, models: ModelStore) {
         self.engine = engine
@@ -97,12 +100,17 @@ public final class JobQueue: ObservableObject {
                 next.task = nil
             }
             self?.runner = nil
+            self?.onQueueIdle?()
         }
     }
 
     // MARK: pipeline
 
     private func run(_ job: Job) async {
+        // Keep the Mac awake for the whole job: a 1-hour recording must not be interrupted by idle sleep.
+        let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Transcribing \(job.url.lastPathComponent)")
+        defer { ProcessInfo.processInfo.endActivity(activity) }
+        job.startedAt = Date()
         do {
             job.status = .extracting(0)
             let (samples, duration) = try await AudioExtractor.extract(url: job.url) { f in
@@ -125,7 +133,8 @@ public final class JobQueue: ObservableObject {
                 Task { @MainActor in if case .transcribing = job.status { job.status = .transcribing(f) } }
             }
             try Task.checkCancellation()
-            guard !transcription.words.isEmpty else { throw JobError.noSpeech }
+            let words = TextCleanup.collapseRepeats(transcription.words)
+            guard !words.isEmpty else { throw JobError.noSpeech }
 
             job.status = .diarizing
             let spans = try await engine.diarize(samples: samples, speakers: job.speakers.count)
@@ -139,7 +148,7 @@ public final class JobQueue: ObservableObject {
                 }
             }
             job.status = .writing
-            let turns = SpeakerAssigner.turns(words: transcription.words, spans: spans)
+            let turns = SpeakerAssigner.turns(words: words, spans: spans)
             let found = Set(turns.map(\.speaker)).count
             let meta = TranscriptMetadata(
                 fileName: job.url.lastPathComponent, duration: duration,
