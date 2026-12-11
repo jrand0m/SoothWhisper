@@ -88,12 +88,22 @@ struct JobRow: View {
             Image(systemName: icon).foregroundStyle(color).frame(width: 22)
             VStack(alignment: .leading, spacing: 3) {
                 Text(job.url.lastPathComponent).lineLimit(1)
-                Text(summary).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                if job.status.isActive, let start = job.startedAt {
+                    TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                        Text("\(summary) · \(elapsed(ctx.date.timeIntervalSince(start)))").font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                } else {
+                    Text(summary).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                }
                 if let f = fraction { ProgressView(value: f) } else if job.status.isActive { ProgressView().controlSize(.small) }
             }
             Spacer()
             actions
         }.padding(.vertical, 4)
+    }
+
+    func elapsed(_ t: TimeInterval) -> String {
+        let s = Int(t); return String(format: "%d:%02d elapsed", s / 60, s % 60)
     }
 
     var fraction: Double? {

@@ -1,7 +1,7 @@
 name: build
 on:
   push:
-    branches: [main]
+    branches: [master]
     tags: ["v*"]
   pull_request:
 
@@ -13,21 +13,41 @@ jobs:
     runs-on: macos-15          # Apple Silicon
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: A release tag must point at a commit on master
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/master
       - name: Test
         run: swift test
       - name: Build app
+        env:
+          VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '0.0.0-dev' }}
         run: |
           swift build -c release --product SoothWhisper
-          scripts/bundle.sh
+          VERSION="${VERSION#v}" scripts/bundle.sh
       - name: Package
-        run: ditto -c -k --keepParent build/SoothWhisper.app SoothWhisper.zip
+        run: |
+          ditto -c -k --keepParent build/SoothWhisper.app SoothWhisper.zip
+          shasum -a 256 SoothWhisper.zip > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: SoothWhisper
-          path: SoothWhisper.zip
+          path: |
+            SoothWhisper.zip
+            SHA256SUMS
+      - name: Release notes from CHANGELOG.md
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          v="${GITHUB_REF_NAME}"
+          awk -v h="## $v" '$0==h{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          grep -q "^### What's new" notes.md || { echo "::warning::CHANGELOG.md has no 'What's new' for $v"; echo "Release $v" > notes.md; }
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: SoothWhisper.zip
-          generate_release_notes: true
+          files: |
+            SoothWhisper.zip
+            SHA256SUMS
+          body_path: notes.md
+          prerelease: ${{ contains(github.ref_name, '-') }}

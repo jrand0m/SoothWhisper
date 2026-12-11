@@ -10,7 +10,11 @@ struct SoothWhisperApp: App {
         if let i = CommandLine.arguments.firstIndex(of: "--model"), i + 1 < CommandLine.arguments.count { variant = CommandLine.arguments[i + 1] }
         let engine = ArgmaxEngine(variant: variant)
         let store = ModelStore(provisioner: engine)
-        _queue = StateObject(wrappedValue: JobQueue(engine: engine, models: store))
+        let q = JobQueue(engine: engine, models: store)
+        q.onQueueIdle = {
+            if !NSApp.isActive { NSApp.requestUserAttention(.informationalRequest) }
+        }
+        _queue = StateObject(wrappedValue: q)
     }
 
     var body: some Scene {
